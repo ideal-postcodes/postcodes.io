@@ -1,0 +1,33 @@
+---
+sidebar_label: "Autocomplete"
+title: "Autocomplete an Outcode"
+---
+
+Convenient method to return a list of outcodes starting with a prefix. Shorter matches come first, so an exact outcode leads the list.
+
+## Endpoint
+
+```javascript
+GET https://api.postcodes.io/outcodes/:outcode/autocomplete
+```
+
+## Example Request
+
+```
+https://api.postcodes.io/outcodes/E1/autocomplete
+```
+
+## Example Response
+
+```json
+{
+  "status": 200,
+  "result": ["E1", "E10", "E11", "E12", "E13", "E14", "E15", "E16", "E17", "E18"]
+}
+```
+
+Returns `null` if no outcode starts with the prefix.
+
+## Optional Query Parameters
+
+`limit=` (not required) Limits number of outcode matches to return. Defaults to 10. Needs to be less than 100.

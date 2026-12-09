@@ -55,6 +55,7 @@ const sidebars: SidebarsConfig = {
         "outcode/lookup",
         "outcode/reverse-geocode",
         "outcode/nearest",
+        "outcode/autocomplete",
       ],
     },
     {

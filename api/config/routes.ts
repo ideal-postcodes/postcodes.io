@@ -27,6 +27,7 @@ export const routes = (app: Express): void => {
   router.get("/outcodes", outcodes.query);
   router.get("/outcodes/:outcode", outcodes.showOutcode);
   router.get("/outcodes/:outcode/nearest", outcodes.nearest);
+  router.get("/outcodes/:outcode/autocomplete", outcodes.autocomplete);
 
   router.get("/places", places.query);
   router.get("/places/:id", places.show);

@@ -7,6 +7,7 @@ import {
 import { getConfig } from "../../config/config";
 
 const { defaults } = getConfig();
+const searchLimits = defaults.search.limit;
 const radiusDefaults = defaults.nearestOutcodes.radius;
 const limitDefaults = defaults.nearestOutcodes.limit;
 
@@ -58,6 +59,34 @@ export const find = async (outcode?: string): Promise<OutcodeRow | null> => {
     values: [normaliseOutcode(outcode)],
   });
   return result.rows[0] ?? null;
+};
+
+const clampSearchLimit = (limit?: string): number => {
+  const parsed = Number.parseInt(limit ?? "", 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return searchLimits.DEFAULT;
+  return Math.min(parsed, searchLimits.MAX);
+};
+
+// Outcodes starting with a prefix ("M1" -> M1, M11), shortest first so the
+// exact match leads, then alphabetical.
+export const autocomplete = async (
+  prefix: string,
+  limit?: string
+): Promise<string[]> => {
+  const normalised = normaliseOutcode(prefix);
+  if (!normalised) return [];
+  const result = await query<{ outcode: string }>({
+    name: "outcodes_autocomplete",
+    text: `
+      SELECT outcode
+      FROM public.outcodes
+      WHERE outcode LIKE $1 || '%'
+      ORDER BY length(outcode) ASC, outcode ASC
+      LIMIT $2
+    `,
+    values: [normalised.replace(/[%_\\]/g, ""), clampSearchLimit(limit)],
+  });
+  return result.rows.map((r) => r.outcode);
 };
 
 interface NearestOptions {
