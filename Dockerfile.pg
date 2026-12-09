@@ -10,6 +10,7 @@ FROM postgis/postgis:18-3.7
 COPY docker/postgresql.conf /etc/postgresql/postgresql.conf
 COPY docker/postgis.sql /docker-entrypoint-initdb.d/00-postgis.sql
 COPY --from=dump /out/01-postcodesiodata.sql.gz /docker-entrypoint-initdb.d/01-postcodesiodata.sql.gz
+COPY docker/trgm.sql /docker-entrypoint-initdb.d/01a-trgm.sql
 COPY docker/prewarm.sql /docker-entrypoint-initdb.d/02-prewarm.sql
 
 CMD ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]

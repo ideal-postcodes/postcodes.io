@@ -30,5 +30,6 @@ PSQL=(psql -h "$HOST" -p "$PORT" -U "$USER" --quiet)
 "${PSQL[@]}" -d postgres -c "CREATE DATABASE $DB OWNER $USER;" >/dev/null
 
 gunzip -c "$SEED" | "${PSQL[@]}" -d "$DB" -v ON_ERROR_STOP=1
+"${PSQL[@]}" -d "$DB" -v ON_ERROR_STOP=1 -f "$ROOT/docker/trgm.sql"
 
 echo "loaded $(du -h "$SEED" | cut -f1) into $DB on $HOST:$PORT"
