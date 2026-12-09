@@ -1,7 +1,12 @@
 import { qToString } from "../lib/string";
 import { Handler } from "../types/express";
 import { OutcodeNotFoundError, InvalidGeolocationError } from "../lib/errors";
-import { find, nearest as nearestOutcodesQuery, toJson } from "../queries/outcodes";
+import {
+  autocomplete as autocompleteOutcodes,
+  find,
+  nearest as nearestOutcodesQuery,
+  toJson,
+} from "../queries/outcodes";
 
 export const query: Handler = (request, response, next): void => {
   const { lat, lon, longitude, latitude, limit, radius } = request.query;
@@ -61,6 +66,22 @@ const nearestOutcodes: Handler = async (request, response, next) => {
     response.jsonApiResponse = {
       status: 200,
       result: results ? results.map(toJson) : null,
+    };
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const autocomplete: Handler = async (request, response, next) => {
+  try {
+    const result = await autocompleteOutcodes(
+      request.params.outcode,
+      qToString(request.query.limit)
+    );
+    response.jsonApiResponse = {
+      status: 200,
+      result: result.length > 0 ? result : null,
     };
     next();
   } catch (error) {

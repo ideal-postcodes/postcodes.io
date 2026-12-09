@@ -210,4 +210,34 @@ describe("Outcodes routes", () => {
       helper.validCorsOptions(response);
     });
   });
+  describe("GET /outcodes/:outcode/autocomplete", () => {
+    const get = (prefix: string, query = "") =>
+      request(app)
+        .get(`/outcodes/${encodeURIComponent(prefix)}/autocomplete${query}`)
+        .expect("Content-Type", /json/)
+        .expect(helper.allowsCORS);
+
+    it("returns outcodes starting with the prefix, shortest first", async () => {
+      const response = await get("M1").expect(200);
+      expect(response.body.status).toBe(200);
+      expect(response.body.result).toEqual(["M1", "M11"]);
+    });
+    it("orders same-length outcodes alphabetically", async () => {
+      const response = await get("SE").expect(200);
+      expect(response.body.result).toEqual(["SE1", "SE1P"]);
+    });
+    it("is case and space insensitive", async () => {
+      const response = await get(" a b1 ").expect(200);
+      expect(response.body.result[0]).toBe("AB10");
+      expect(response.body.result).toHaveLength(7);
+    });
+    it("respects limit", async () => {
+      const response = await get("AB1", "?limit=3").expect(200);
+      expect(response.body.result).toEqual(["AB10", "AB11", "AB12"]);
+    });
+    it("returns null when nothing matches", async () => {
+      const response = await get("ZZ").expect(200);
+      expect(response.body.result).toBeNull();
+    });
+  });
 });
