@@ -98,6 +98,22 @@ describe("Places Routes", () => {
       expect(response.status).toBe(200);
       expect(response.body.result.length).toBe(0);
     });
+    it("finds a place despite a typo", async () => {
+      const response = await request(app)
+        .get("/places")
+        .query({ q: "finstwn" })
+        .expect(200)
+        .expect(allowsCORS);
+      expect(response.body.result.length).toBeGreaterThan(0);
+      expect(response.body.result[0].name_1).toBe("Finstown");
+    });
+    it("ranks the closest spelling first", async () => {
+      const response = await request(app)
+        .get("/places")
+        .query({ q: "longhpoe" })
+        .expect(200);
+      expect(response.body.result[0].name_1).toBe("Longhope");
+    });
     it("responds to options", async () => {
       const response = await request(app)
         .options("/places")

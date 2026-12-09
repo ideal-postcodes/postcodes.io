@@ -131,7 +131,13 @@ describe("queries/places (contract)", () => {
       expect(await search({ name: "zzznopezzz" })).toBeNull();
     });
     it("strips quotes and hyphens before searching", async () => {
-      expect(await search({ name: "rap-ness" })).toBeNull();
+      // "rap ness" misses the terms and prefix searches; the trigram
+      // fallback then finds the closest spelling.
+      const rows = await search({ name: "rap-ness" });
+      expect(rows?.[0]?.name_1).toBe("Rapness");
+    });
+    it("returns null when nothing is close", async () => {
+      expect(await search({ name: "foobarbaz" })).toBeNull();
     });
     it("honours the limit parameter", async () => {
       const rows = await search({ name: "m", limit: 2 });

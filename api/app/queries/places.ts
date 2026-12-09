@@ -77,7 +77,9 @@ export const search = async ({
 
   const terms = await termsSearch(searchTerm, clampedLimit);
   if (terms !== null) return terms;
-  return prefixSearch(searchTerm, clampedLimit);
+  const prefix = await prefixSearch(searchTerm, clampedLimit);
+  if (prefix !== null) return prefix;
+  return fuzzySearch(searchTerm, clampedLimit);
 };
 
 const termsSearch = async (
@@ -120,6 +122,36 @@ const prefixSearch = async (
   });
   if (result.rows.length === 0) return null;
   return result.rows;
+};
+
+// Last resort for misspellings ("finstwn" -> Finstown): trigram similarity,
+// closest first. Needs the pg_trgm extension (docker/trgm.sql); without it the
+// search degrades to no results rather than an error.
+const fuzzySearch = async (
+  name: string,
+  limit: number
+): Promise<PlaceRow[] | null> => {
+  try {
+    const result = await query<PlaceRow>({
+      name: "places_fuzzy_search",
+      text: `
+        SELECT ${SELECT_COLUMNS}
+        FROM public.places
+        WHERE name_1_search % $1 OR name_2_search % $1
+        ORDER BY GREATEST(
+          similarity(name_1_search, $1),
+          coalesce(similarity(name_2_search, $1), 0)
+        ) DESC
+        LIMIT $2
+      `,
+      values: [unaccent(name), limit],
+    });
+    if (result.rows.length === 0) return null;
+    return result.rows;
+  } catch (error) {
+    if ((error as { code?: string }).code === "42883") return null;
+    throw error;
+  }
 };
 
 let codeCache: string[] | null = null;
